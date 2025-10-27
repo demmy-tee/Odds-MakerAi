@@ -3,41 +3,31 @@ use linera_sdk::views::{
 };
 use serde::{Deserialize, Serialize};
 
-/// ─────────────────────────────────────────────────────────────
-/// Represents the data structure for one market
-/// ─────────────────────────────────────────────────────────────
+/// Represents a single market entry
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct MarketInfo {
-    pub name: String,      // Market name (e.g., "BTC/ETH")
-    pub odds: u8,          // Probability or odds (0–100%)
-    pub liquidity: u64,    // Amount of liquidity in this market
+    pub name: String,
+    pub odds: u8,
+    pub liquidity: u64,
 }
 
-/// ─────────────────────────────────────────────────────────────
-/// Defines the persistent state of the AI Agent app.
-/// Everything stored here will live on-chain and persist
-/// between contract invocations.
-/// ─────────────────────────────────────────────────────────────
-#[derive(RootView, Debug)]
-#[view(context = "ViewStorageContext")]  // Tells Linera what type of context is used for storage
+/// Persistent state of the AI Agent contract
+#[derive(RootView)]
+#[view(context = "ViewStorageContext")]
 pub struct AiAgentState {
-    /// The total liquidity of the AI agent
+    /// Total liquidity (u64)
     pub liquidity: RegisterView<u64>,
 
-    /// All active markets, keyed by ID
+    /// Map of market ID → MarketInfo
     pub markets: MapView<u64, MarketInfo>,
 
-    /// Action logs for debugging or history tracking
+    /// Sequential logs of actions
     pub logs: LogView<String>,
 }
 
-/// ─────────────────────────────────────────────────────────────
-/// Implementation block (methods attached to AiAgentState)
-/// ─────────────────────────────────────────────────────────────
 impl AiAgentState {
-    /// Loads the persistent state from blockchain storage
+    /// Load the persisted state from Linera’s context
     pub async fn load(ctx: ViewStorageContext) -> Result<Self, ViewError> {
-        // The correct method name is `load_from_root` (not just `load` or `load_from`)
-        Self::load_from_root(ctx).await
+        AiAgentState::load_from(ctx).await
     }
 }
