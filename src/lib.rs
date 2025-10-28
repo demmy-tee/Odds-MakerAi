@@ -1,32 +1,29 @@
 use async_graphql::{Request, Response};
-use linera_sdk::{
-    graphql::GraphQLMutationRoot,
-    linera_base_types::{ContractAbi, ServiceAbi},
-};
+use linera_sdk::abi::{ContractAbi, ServiceAbi};
 use serde::{Deserialize, Serialize};
 
-///  Main ABI — connects contract logic (Rust) to Linera microchain
+/// ABI (Application Binary Interface) connecting contract and service
 pub struct AiAgentAbi;
 
-/// Define how the contract side (backend) communicates
+/// Link contract-side operations and response types
 impl ContractAbi for AiAgentAbi {
     type Operation = Operation;
     type Response = ();
 }
 
-/// Define how the service side (frontend / GraphQL API) communicates
+/// Link service-side query and response types
 impl ServiceAbi for AiAgentAbi {
     type Query = Request;
     type QueryResponse = Response;
 }
 
-///  Define all possible actions (operations) the AI Agent can perform
-#[derive(Debug, Deserialize, Serialize, GraphQLMutationRoot)]
+/// All possible operations executable by the contract
+#[derive(Debug, Deserialize, Serialize)]
 pub enum Operation {
-    /// Add new liquidity to the AI agent’s balance
+    /// Increase total liquidity
     AddLiquidity { amount: u64 },
 
-    /// Create a new prediction market with given name and initial odds
+    /// Create a new market with given parameters
     CreateMarket {
         id: u64,
         name: String,
@@ -34,14 +31,9 @@ pub enum Operation {
         initial_liquidity: u64,
     },
 
-    /// Update odds for an existing market
-    UpdateOdds {
-        id: u64,
-        new_odds: u8,
-    },
+    /// Update odds of an existing market
+    UpdateOdds { id: u64, new_odds: u8 },
 
-    /// Record a log or note on-chain
-    LogAction {
-        message: String,
-    },
+    /// Record a log message
+    LogAction { message: String },
 }

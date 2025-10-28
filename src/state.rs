@@ -13,12 +13,12 @@ pub struct MarketInfo {
     pub liquidity: u64,    // Amount of liquidity in this market
 }
 
-/// ─────────────────────────────────────────────────────────────
+
 /// Defines the persistent state of the AI Agent app.
 /// Everything stored here will live on-chain and persist
 /// between contract invocations.
-/// ─────────────────────────────────────────────────────────────
-#[derive(RootView, Debug)]
+
+#[derive(RootView)]
 #[view(context = "ViewStorageContext")]  // Tells Linera what type of context is used for storage
 pub struct AiAgentState {
     /// The total liquidity of the AI agent
@@ -35,9 +35,9 @@ pub struct AiAgentState {
 /// Implementation block (methods attached to AiAgentState)
 /// ─────────────────────────────────────────────────────────────
 impl AiAgentState {
-    /// Loads the persistent state from blockchain storage
+/// Loads the persistent state from blockchain storage
     pub async fn load(ctx: ViewStorageContext) -> Result<Self, ViewError> {
         // The correct method name is `load_from_root` (not just `load` or `load_from`)
-        Self::load_from_root(ctx).await
+        Self::load_from(ctx).await
     }
 }

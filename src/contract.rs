@@ -7,7 +7,8 @@ use linera_sdk::{
     linera_base_types::WithContractAbi,
     Contract, ContractRuntime,
 };
-use ai_agent::{AiAgentAbi, Operation};
+// use crate instead of `use ai_agent::...` (we're in same package)
+use crate::{AiAgentAbi, Operation};
 
 /// The main contract logic for the AI Agent dApp.
 pub struct AiAgentContract {
@@ -42,9 +43,7 @@ impl Contract for AiAgentContract {
         self.state.liquidity.set(argument);
         self.state
             .logs
-            .push(format!("Initialized with liquidity: {}", argument))
-            .await
-            .expect("Failed to log initialization");
+            .push(format!("Initialized with liquidity: {}", argument));
     }
 
     /// Execute all user-triggered operations
@@ -57,9 +56,7 @@ impl Contract for AiAgentContract {
 
                 self.state
                     .logs
-                    .push(format!("Added liquidity: {}", amount))
-                    .await
-                    .expect("Failed to log AddLiquidity");
+                    .push(format!("Added liquidity: {}", amount));
             }
 
             // Create a new prediction market
@@ -69,57 +66,36 @@ impl Contract for AiAgentContract {
                 initial_odds,
                 initial_liquidity,
             } => {
-                self.state
-                    .markets
-                    .insert(
-                        &id,
-                        MarketInfo {
-                            name,
-                            odds: initial_odds,
-                            liquidity: initial_liquidity,
-                        },
-                    )
-                    .await
-                    .expect("Failed to create market");
+                self.state.markets.insert(&id, MarketInfo {
+                    name,
+                    odds: initial_odds,
+                    liquidity: initial_liquidity,
+                });
 
                 self.state
                     .logs
-                    .push(format!("Created market {} with odds {}%", id, initial_odds))
-                    .await
-                    .expect("Failed to log CreateMarket");
+                    .push(format!("Created market {} with odds {}%", id, initial_odds));
             }
 
             // Update an existing market's odds
             Operation::UpdateOdds { id, new_odds } => {
                 if let Some(mut market) = self.state.markets.get_mut(&id).await.expect("View error") {
                     market.odds = new_odds;
-                    self.state
-                        .markets
-                        .insert(&id, market)
-                        .await
-                        .expect("Failed to update odds");
+                    self.state.markets.insert(&id, *market);
 
                     self.state
                         .logs
-                        .push(format!("Updated market {} odds to {}%", id, new_odds))
-                        .await
-                        .expect("Failed to log update");
+                        .push(format!("Updated market {} odds to {}%", id, new_odds));
                 } else {
                     self.state
                         .logs
-                        .push(format!("Attempted to update non-existent market {}", id))
-                        .await
-                        .expect("Failed to log missing market");
+                        .push(format!("Attempted to update non-existent market {}", id));
                 }
             }
 
             // Generic logging operation
             Operation::LogAction { message } => {
-                self.state
-                    .logs
-                    .push(message)
-                    .await
-                    .expect("Failed to log message");
+                self.state.logs.push(message);
             }
         }
     }
@@ -128,7 +104,7 @@ impl Contract for AiAgentContract {
     async fn execute_message(&mut self, _message: Self::Message) {}
 
     /// Persist all modified views after execution
-    async fn store(mut self) {
-        self.state.save().await.expect("Failed to save state");
+    async fn store(self) {
+        // Linera auto-handles persistence; nothing to do here.
     }
 }

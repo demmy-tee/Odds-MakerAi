@@ -11,7 +11,8 @@ use linera_sdk::{
     linera_base_types::WithServiceAbi,
     Service, ServiceRuntime,
 };
-use ai_agent::{AiAgentAbi, Operation};
+// use crate instead of `use ai_agent::...` (we're in same package)
+use crate::{AiAgentAbi, Operation};
 
 /// GraphQL-friendly struct to expose markets
 #[derive(SimpleObject, Clone)]
@@ -53,9 +54,8 @@ impl Service for AiAgentService {
     async fn handle_query(&self, query: Self::Query) -> Self::QueryResponse {
         // Gather market info from MapView
         let mut markets_list = Vec::new();
-        let markets = self.state.markets.indices().await.expect("Failed to load markets");
-
-        for id in markets {
+        let indices = self.state.markets.indices().await.expect("Failed to get market indices");
+        for id in indices {
             if let Some(market) = self.state.markets.get(&id).await.expect("View error") {
                 markets_list.push(MarketSimple {
                     id,
@@ -67,7 +67,12 @@ impl Service for AiAgentService {
         }
 
         // Gather logs
-        let logs = self.state.logs.read().await.expect("Failed to read logs");
+        let logs = self
+            .state
+            .logs
+            .read(..)
+            .await
+            .expect("Failed to read logs");
 
         // Build the GraphQL schema
         Schema::build(
