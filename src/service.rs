@@ -1,6 +1,5 @@
 #![cfg_attr(target_arch = "wasm32", no_main)]
 
-// Import state
 mod state;
 use crate::state::{AiAgentState, MarketInfo};
 
@@ -11,10 +10,8 @@ use linera_sdk::{
     linera_base_types::WithServiceAbi,
     Service, ServiceRuntime,
 };
-// use crate instead of `use ai_agent::...` (we're in same package)
-use crate::{AiAgentAbi, Operation};
+use crate::{AiAgentAbi, Operation}; // use crate::
 
-/// GraphQL-friendly struct to expose markets
 #[derive(SimpleObject, Clone)]
 pub struct MarketSimple {
     pub id: u64,
@@ -23,13 +20,11 @@ pub struct MarketSimple {
     pub liquidity: u64,
 }
 
-/// The GraphQL service entry point
 pub struct AiAgentService {
     state: AiAgentState,
     runtime: Arc<ServiceRuntime<Self>>,
 }
 
-/// Generate GraphQL entry points for Linera
 linera_sdk::service!(AiAgentService);
 
 impl WithServiceAbi for AiAgentService {
@@ -39,7 +34,6 @@ impl WithServiceAbi for AiAgentService {
 impl Service for AiAgentService {
     type Parameters = ();
 
-    /// Load state when service starts
     async fn new(runtime: ServiceRuntime<Self>) -> Self {
         let state = AiAgentState::load(runtime.root_view_storage_context())
             .await
@@ -50,13 +44,12 @@ impl Service for AiAgentService {
         }
     }
 
-    /// Handle GraphQL queries
     async fn handle_query(&self, query: Self::Query) -> Self::QueryResponse {
-        // Gather market info from MapView
+        // Build markets list by iterating indices
         let mut markets_list = Vec::new();
-        let indices = self.state.markets.indices().await.expect("Failed to get market indices");
+        let indices = self.state.markets.indices().expect("Failed to get market indices");
         for id in indices {
-            if let Some(market) = self.state.markets.get(&id).await.expect("View error") {
+            if let Some(market) = self.state.markets.get(&id).expect("View error") {
                 markets_list.push(MarketSimple {
                     id,
                     name: market.name.clone(),
@@ -66,15 +59,14 @@ impl Service for AiAgentService {
             }
         }
 
-        // Gather logs
+        // Read logs: LogView::read requires a range argument (compiler error indicated missing arg)
+        // Use RangeFull `..` to read all logs (this depends on your SDK accepting RangeFull).
         let logs = self
             .state
             .logs
             .read(..)
-            .await
             .expect("Failed to read logs");
 
-        // Build the GraphQL schema
         Schema::build(
             QueryRoot {
                 liquidity: *self.state.liquidity.get(),
@@ -90,7 +82,6 @@ impl Service for AiAgentService {
     }
 }
 
-/// GraphQL QueryRoot — defines what clients can query
 struct QueryRoot {
     liquidity: u64,
     markets: Vec<MarketSimple>,

@@ -1,12 +1,15 @@
 use async_graphql::{Request, Response};
-use linera_sdk::abi::{ContractAbi, ServiceAbi};
+use linera_sdk::{
+    base::WithContractAbi,
+    ServiceAbi,
+};
 use serde::{Deserialize, Serialize};
 
 /// ABI (Application Binary Interface) connecting contract and service
 pub struct AiAgentAbi;
 
 /// Link contract-side operations and response types
-impl ContractAbi for AiAgentAbi {
+impl WithContractAbi for AiAgentAbi {
     type Operation = Operation;
     type Response = ();
 }
